@@ -1,0 +1,21 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "zhupi-axi",
+  "version": "0.1.100",
+  "description": "HTML is the new scroll. Zhupi (朱批) is the collaborative review desk for your HTML artifacts.",
+  "author": {
+    "name": "jiangan-code",
+    "url": "https://github.com/jiangan-code"
+  },
+  "homepage": "https://github.com/jiangan-code/zhupi-axi#readme",
+  "repository": "https://github.com/jiangan-code/zhupi-axi",
+  "license": "MIT",
+  "keywords": [
+    "axi",
+    "agent",
+    "cli",
+    "html",
+    "review",
+    "collaboration"
+  ]
+}

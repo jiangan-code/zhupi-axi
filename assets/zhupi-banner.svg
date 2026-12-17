@@ -1,0 +1,416 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" width="960" height="420" role="img" aria-label="朱批 zhupi-axi — 人机共阅的 HTML 批注案台（动态交互演示）">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#171615" />
+      <stop offset="100%" stop-color="#1F1C1A" />
+    </linearGradient>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FAF6EE" />
+      <stop offset="100%" stop-color="#F2ECE1" />
+    </linearGradient>
+    <linearGradient id="vermilion" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#D94832" />
+      <stop offset="100%" stop-color="#B83221" />
+    </linearGradient>
+    <linearGradient id="jade" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2E8555" />
+      <stop offset="100%" stop-color="#216640" />
+    </linearGradient>
+    <filter id="shadow" x="-8%" y="-8%" width="116%" height="120%">
+      <feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#000000" flood-opacity="0.38" />
+    </filter>
+    <filter id="cardShadow" x="-12%" y="-12%" width="128%" height="132%">
+      <feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#1A120F" flood-opacity="0.22" />
+    </filter>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#FFFFFF" stroke-opacity="0.03" stroke-width="1" />
+    </pattern>
+
+    <style>
+      /* 8.4s seamless storytelling loop:
+         0% - 16%:  Step 1 - Agent 呈卷与本地展卷
+         16% - 36%: Step 2 - 光标移入、点击节点「全量切流」、划选文本落朱笔
+         36% - 68%: Step 3 - 弹出眉批卡片、逐行浮现批语、点击「发回智能体」
+         68% - 92%: Step 4 - 智能体领批热更新：节点原地变为「三阶段灰度 ✓」
+         92% - 100%: 柔和复位进入下一轮 */
+
+      .seal-glow {
+        animation: sealBreath 4.2s ease-in-out infinite;
+      }
+      @keyframes sealBreath {
+        0%, 100% { opacity: 0.05; }
+        50% { opacity: 0.12; }
+      }
+
+      /* Target node selection ring and highlight (active during Step 2 and 3) */
+      .target-vermilion {
+        animation: targetVermilion 8.4s ease-in-out infinite;
+      }
+      @keyframes targetVermilion {
+        0%, 17% { opacity: 0; }
+        21%, 67% { opacity: 1; }
+        71%, 100% { opacity: 0; }
+      }
+
+      /* Click ripple on target node */
+      .click-ripple {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: ripplePop 8.4s ease-out infinite;
+      }
+      @keyframes ripplePop {
+        0%, 18% { opacity: 0; transform: scale(0.4); }
+        20% { opacity: 0.85; transform: scale(0.7); }
+        27%, 100% { opacity: 0; transform: scale(1.9); }
+      }
+
+      /* Pin #1 pop-in */
+      .pin-pop {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: pinAppear 8.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+      }
+      @keyframes pinAppear {
+        0%, 19% { opacity: 0; transform: scale(0.2); }
+        23%, 67% { opacity: 1; transform: scale(1); }
+        71%, 100% { opacity: 0; transform: scale(0.5); }
+      }
+
+      /* Text range vermilion highlight and dashed underline draw */
+      .text-mark-bg {
+        animation: markBg 8.4s ease-in-out infinite;
+      }
+      @keyframes markBg {
+        0%, 24% { opacity: 0; }
+        29%, 67% { opacity: 0.16; }
+        72%, 100% { opacity: 0; }
+      }
+      .text-mark-line {
+        stroke-dasharray: 160;
+        animation: markLine 8.4s ease-in-out infinite;
+      }
+      @keyframes markLine {
+        0%, 24% { stroke-dashoffset: 160; opacity: 0; }
+        25% { opacity: 1; }
+        32%, 67% { stroke-dashoffset: 0; opacity: 1; }
+        72%, 100% { stroke-dashoffset: 0; opacity: 0; }
+      }
+
+      /* Dashed connector from pin to marginalia card */
+      .connector-path {
+        stroke-dasharray: 4 3;
+        animation: connectorShow 8.4s ease-in-out infinite;
+      }
+      @keyframes connectorShow {
+        0%, 31% { opacity: 0; }
+        36%, 66% { opacity: 1; }
+        70%, 100% { opacity: 0; }
+      }
+
+      /* Floating Marginalia (眉批) card */
+      .marginalia-card {
+        animation: cardFloat 8.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+      }
+      @keyframes cardFloat {
+        0%, 32% { opacity: 0; transform: translateY(10px); }
+        37%, 66% { opacity: 1; transform: translateY(0px); }
+        71%, 100% { opacity: 0; transform: translateY(-6px); }
+      }
+
+      /* Typing lines inside Marginalia card */
+      .note-line-1 { animation: lineReveal1 8.4s ease-out infinite; }
+      .note-line-2 { animation: lineReveal2 8.4s ease-out infinite; }
+      .note-line-3 { animation: lineReveal3 8.4s ease-out infinite; }
+      @keyframes lineReveal1 {
+        0%, 37% { opacity: 0; transform: translateX(-4px); }
+        41%, 66% { opacity: 1; transform: translateX(0); }
+        71%, 100% { opacity: 0; }
+      }
+      @keyframes lineReveal2 {
+        0%, 42% { opacity: 0; transform: translateX(-4px); }
+        46%, 66% { opacity: 1; transform: translateX(0); }
+        71%, 100% { opacity: 0; }
+      }
+      @keyframes lineReveal3 {
+        0%, 47% { opacity: 0; transform: translateX(-4px); }
+        51%, 66% { opacity: 1; transform: translateX(0); }
+        71%, 100% { opacity: 0; }
+      }
+
+      /* Send button press flash */
+      .send-btn-press {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: btnPress 8.4s ease-in-out infinite;
+      }
+      @keyframes btnPress {
+        0%, 58%, 65%, 100% { transform: scale(1); }
+        61% { transform: scale(0.93); }
+      }
+
+      /* Step 4: Live-reloaded Revised State (Jade green verified node and v3 title) */
+      .revised-state {
+        animation: revisedShow 8.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+      }
+      @keyframes revisedShow {
+        0%, 69% { opacity: 0; }
+        74%, 92% { opacity: 1; }
+        97%, 100% { opacity: 0; }
+      }
+
+      .initial-only {
+        animation: initialHide 8.4s ease-in-out infinite;
+      }
+      @keyframes initialHide {
+        0%, 69% { opacity: 1; }
+        73%, 92% { opacity: 0; }
+        97%, 100% { opacity: 1; }
+      }
+
+      /* Animated reviewer cursor gliding from node -> send button */
+      .reviewer-cursor {
+        animation: cursorMove 8.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+      }
+      @keyframes cursorMove {
+        0%, 10% { opacity: 0; transform: translate(230px, 210px); }
+        15% { opacity: 1; transform: translate(175px, 154px); }
+        22% { opacity: 1; transform: translate(175px, 154px) scale(0.88); }
+        25% { opacity: 1; transform: translate(175px, 154px) scale(1); }
+        31% { opacity: 1; transform: translate(155px, 246px); }
+        54% { opacity: 1; transform: translate(456px, 196px); }
+        61% { opacity: 1; transform: translate(456px, 196px) scale(0.86); }
+        64% { opacity: 1; transform: translate(456px, 196px) scale(1); }
+        70%, 100% { opacity: 0; transform: translate(475px, 215px); }
+      }
+
+      /* Bottom workflow step highlights */
+      .step-1 { animation: step1Active 8.4s ease-in-out infinite; }
+      .step-2 { animation: step2Active 8.4s ease-in-out infinite; }
+      .step-3 { animation: step3Active 8.4s ease-in-out infinite; }
+      .step-4 { animation: step4Active 8.4s ease-in-out infinite; }
+
+      @keyframes step1Active {
+        0%, 16% { opacity: 1; }
+        20%, 95% { opacity: 0.42; }
+        100% { opacity: 1; }
+      }
+      @keyframes step2Active {
+        0%, 15% { opacity: 0.42; }
+        19%, 35% { opacity: 1; }
+        39%, 100% { opacity: 0.42; }
+      }
+      @keyframes step3Active {
+        0%, 34% { opacity: 0.42; }
+        38%, 67% { opacity: 1; }
+        71%, 100% { opacity: 0.42; }
+      }
+      @keyframes step4Active {
+        0%, 67% { opacity: 0.42; }
+        71%, 93% { opacity: 1; }
+        97%, 100% { opacity: 0.42; }
+      }
+
+      /* Sliding progress indicator along bottom bar */
+      .progress-dot {
+        animation: dotSlide 8.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+      }
+      @keyframes dotSlide {
+        0%, 14% { transform: translateX(0px); fill: #D94832; }
+        20%, 34% { transform: translateX(214px); fill: #D94832; }
+        39%, 66% { transform: translateX(420px); fill: #D94832; }
+        72%, 92% { transform: translateX(626px); fill: #37A169; }
+        98%, 100% { transform: translateX(0px); fill: #D94832; }
+      }
+    </style>
+  </defs>
+
+  <!-- Outer Dark Ink Frame -->
+  <rect width="960" height="420" rx="18" fill="url(#bg)" />
+  <rect width="960" height="420" rx="18" fill="url(#grid)" />
+  <rect x="1" y="1" width="958" height="418" rx="17" fill="none" stroke="#36302B" stroke-width="1.5" />
+
+  <!-- Subtle Breathing Vermilion Aura -->
+  <circle class="seal-glow" cx="130" cy="75" r="185" fill="#C93F2B" />
+
+  <!-- Left Editorial Column: Brand & Philosophy -->
+  <g transform="translate(48, 52)">
+    <!-- Traditional Vermilion Carved Seal (朱文印) -->
+    <g>
+      <rect x="0" y="0" width="54" height="54" rx="6" fill="url(#vermilion)" />
+      <rect x="4" y="4" width="46" height="46" rx="3" fill="none" stroke="#FAF3E8" stroke-opacity="0.85" stroke-width="1.6" />
+      <text x="27" y="25" text-anchor="middle" fill="#FAF3E8" font-family="'Songti SC','STSong','Noto Serif CJK SC',Georgia,serif" font-size="18" font-weight="700" letter-spacing="2">朱</text>
+      <text x="27" y="44" text-anchor="middle" fill="#FAF3E8" font-family="'Songti SC','STSong','Noto Serif CJK SC',Georgia,serif" font-size="18" font-weight="700" letter-spacing="2">批</text>
+    </g>
+
+    <text x="70" y="26" fill="#F5EFE6" font-family="'Songti SC','STSong','Noto Serif CJK SC',serif" font-size="28" font-weight="700" letter-spacing="1">朱批 · Zhupi</text>
+    <text x="71" y="48" fill="#A89F94" font-family="ui-monospace,'SFMono-Regular',Menlo,Consolas,monospace" font-size="13">npx -y zhupi-axi &lt;page.html&gt;</text>
+
+    <!-- Headline Copy -->
+    <text x="0" y="106" fill="#F5EFE6" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="21" font-weight="600">HTML 是新一代图卷，</text>
+    <text x="0" y="136" fill="#F5EFE6" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="21" font-weight="600">朱批是人机共阅的批注案台。</text>
+
+    <text x="0" y="174" fill="#9E958B" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="13.5">Agent 呈上方案网页，你在浏览器展卷审阅：</text>
+    <text x="0" y="196" fill="#9E958B" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif" font-size="13.5">指点元素、划词眉批、白板改图、逐轮校勘。</text>
+
+    <!-- Feature Seals / Tags -->
+    <g transform="translate(0, 224)" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif" font-size="12" font-weight="500">
+      <rect x="0" y="0" width="84" height="26" rx="5" fill="#27221F" stroke="#3E3631" />
+      <text x="42" y="17" text-anchor="middle" fill="#E3DACD">朱笔直指</text>
+
+      <rect x="94" y="0" width="84" height="26" rx="5" fill="#27221F" stroke="#3E3631" />
+      <text x="136" y="17" text-anchor="middle" fill="#E3DACD">白板改图</text>
+
+      <rect x="188" y="0" width="84" height="26" rx="5" fill="#27221F" stroke="#3E3631" />
+      <text x="230" y="17" text-anchor="middle" fill="#E3DACD">免配 MCP</text>
+    </g>
+  </g>
+
+  <!-- Right Interactive Scroll / Browser Desk Mockup -->
+  <g transform="translate(382, 34)" filter="url(#shadow)">
+    <!-- Browser Window Shell -->
+    <rect x="0" y="0" width="534" height="288" rx="12" fill="url(#paper)" stroke="#D9CFC1" stroke-width="1" />
+    <!-- Top Chrome Bar -->
+    <path d="M 0 12 Q 0 0 12 0 L 522 0 Q 534 0 534 12 L 534 36 L 0 36 Z" fill="#EAE2D5" />
+    <line x1="0" y1="36" x2="534" y2="36" stroke="#D8CEBF" stroke-width="1" />
+    <circle cx="18" cy="18" r="4.5" fill="#D96B5B" />
+    <circle cx="33" cy="18" r="4.5" fill="#E0B15E" />
+    <circle cx="48" cy="18" r="4.5" fill="#77B27A" />
+    <rect x="148" y="8" width="238" height="20" rx="5" fill="#F7F2E9" stroke="#D8CEBF" stroke-width="0.8" />
+    <text x="267" y="22" text-anchor="middle" fill="#5F564D" font-family="ui-monospace,'SFMono-Regular',Menlo,monospace" font-size="11">127.0.0.1:4387 · architecture.html</text>
+
+    <!-- Status Badge in Top Right (switches from 朱批审阅 -> 已热更新 ✓) -->
+    <g class="initial-only">
+      <rect x="458" y="9" width="62" height="18" rx="4" fill="#C93F2B" />
+      <text x="489" y="21.5" text-anchor="middle" fill="#FFFDF9" font-family="-apple-system,'PingFang SC',sans-serif" font-size="10" font-weight="600">朱批审阅</text>
+    </g>
+    <g class="revised-state">
+      <rect x="444" y="9" width="76" height="18" rx="4" fill="url(#jade)" />
+      <text x="482" y="21.5" text-anchor="middle" fill="#FFFDF9" font-family="-apple-system,'PingFang SC',sans-serif" font-size="10" font-weight="600">✓ 已领批修订</text>
+    </g>
+
+    <!-- Artifact Content Inside Scroll -->
+    <g transform="translate(24, 54)">
+      <!-- Title v2 -> v3 -->
+      <g class="initial-only">
+        <text x="0" y="16" fill="#241F1B" font-family="-apple-system,'PingFang SC',sans-serif" font-size="15" font-weight="700">网关灰度迁移方案 · v2</text>
+      </g>
+      <g class="revised-state">
+        <text x="0" y="16" fill="#1D5E3A" font-family="-apple-system,'PingFang SC',sans-serif" font-size="15" font-weight="700">网关灰度迁移方案 · v3（已勘定）</text>
+      </g>
+      <rect x="0" y="26" width="175" height="6" rx="3" fill="#DED5C7" />
+
+      <!-- Mermaid Diagram Box inside Page -->
+      <rect x="0" y="44" width="268" height="114" rx="8" fill="#FFFDF9" stroke="#DDD3C4" stroke-width="1" />
+      <text x="12" y="62" fill="#8C8175" font-family="ui-monospace,Menlo,monospace" font-size="10">mermaid · 点击展开手绘白板</text>
+
+      <!-- Left Static Node -->
+      <rect x="14" y="78" width="64" height="32" rx="6" fill="#F3EDE2" stroke="#C8BDAE" />
+      <text x="46" y="98" text-anchor="middle" fill="#362F29" font-family="-apple-system,'PingFang SC',sans-serif" font-size="11" font-weight="600">接入网关</text>
+
+      <path d="M 78 94 L 98 94" stroke="#8C8175" stroke-width="1.5" />
+      <polygon points="98,94 93,91 93,97" fill="#8C8175" />
+
+      <!-- Middle Target Node: Base Neutral State -->
+      <g class="initial-only">
+        <rect x="100" y="78" width="86" height="32" rx="6" fill="#F5F0E6" stroke="#C8BDAE" stroke-width="1.2" />
+        <text x="143" y="98" text-anchor="middle" fill="#362F29" font-family="-apple-system,'PingFang SC',sans-serif" font-size="11" font-weight="600">全量切流</text>
+      </g>
+
+      <!-- Middle Target Node: Vermilion Selected Overlay (Steps 2-3) -->
+      <g class="target-vermilion">
+        <rect x="100" y="78" width="86" height="32" rx="6" fill="#FDF2EF" stroke="#C93F2B" stroke-width="2" />
+        <text x="143" y="98" text-anchor="middle" fill="#A62B1A" font-family="-apple-system,'PingFang SC',sans-serif" font-size="11" font-weight="700">全量切流</text>
+      </g>
+
+      <!-- Click Ripple -->
+      <circle class="click-ripple" cx="143" cy="94" r="18" fill="none" stroke="#C93F2B" stroke-width="2" />
+
+      <!-- Middle Target Node: Step 4 Live-Reloaded Jade State (三阶段灰度 + 熔断支路) -->
+      <g class="revised-state">
+        <rect x="100" y="73" width="86" height="42" rx="6" fill="#EAF6EE" stroke="#2E8555" stroke-width="1.8" />
+        <text x="143" y="90" text-anchor="middle" fill="#1D5E3A" font-family="-apple-system,'PingFang SC',sans-serif" font-size="10.5" font-weight="700">三阶段灰度</text>
+        <text x="143" y="106" text-anchor="middle" fill="#2E8555" font-family="ui-monospace,Menlo,monospace" font-size="9">5%→25%→100%</text>
+        <!-- Added circuit-breaker rollback mini branch -->
+        <path d="M 143 115 L 143 139 L 76 139" fill="none" stroke="#2E8555" stroke-width="1.3" stroke-dasharray="3 2" />
+        <text x="112" y="151" text-anchor="middle" fill="#2E8555" font-family="-apple-system,'PingFang SC',sans-serif" font-size="9.5" font-weight="600">错误&gt;1% 自动回滚</text>
+      </g>
+
+      <!-- Vermilion Pin Badge #1 -->
+      <g transform="translate(186, 78)">
+        <g class="pin-pop">
+          <circle cx="0" cy="0" r="9.5" fill="#C93F2B" />
+          <text x="0" y="3.5" text-anchor="middle" fill="#FFFFFF" font-family="ui-monospace,Menlo,monospace" font-size="10.5" font-weight="700">1</text>
+        </g>
+      </g>
+
+      <path d="M 186 94 L 204 94" stroke="#8C8175" stroke-width="1.5" />
+      <rect x="204" y="78" width="50" height="32" rx="6" fill="#F3EDE2" stroke="#C8BDAE" />
+      <text x="229" y="98" text-anchor="middle" fill="#362F29" font-family="-apple-system,'PingFang SC',sans-serif" font-size="11">核心库</text>
+
+      <!-- Text Block Below Diagram (also updates in Step 4!) -->
+      <rect x="0" y="172" width="268" height="44" rx="7" fill="#FFFDF9" stroke="#E2D9CB" />
+      <rect class="text-mark-bg" x="10" y="181" width="154" height="15" rx="3" fill="#C93F2B" />
+      <line class="text-mark-line" x1="10" y1="197" x2="164" y2="197" stroke="#C93F2B" stroke-width="1.6" />
+
+      <g class="initial-only">
+        <text x="12" y="192" fill="#302923" font-family="-apple-system,'PingFang SC',sans-serif" font-size="11">超时阈值暂定 30s，失败直接重试</text>
+      </g>
+      <g class="revised-state">
+        <text x="12" y="192" fill="#1D5E3A" font-family="-apple-system,'PingFang SC',sans-serif" font-size="11" font-weight="600">超时收敛至 5s，指数退避 + 熔断保护</text>
+      </g>
+      <rect x="12" y="204" width="198" height="5" rx="2.5" fill="#E3DACD" />
+    </g>
+
+    <!-- Connector Line from Pin #1 to Marginalia Card -->
+    <path class="connector-path" d="M 218 132 C 250 132, 266 108, 294 108" fill="none" stroke="#C93F2B" stroke-width="1.6" />
+
+    <!-- Vermilion Marginalia (眉批) Floating Card -->
+    <g transform="translate(294, 62)" filter="url(#cardShadow)">
+      <g class="marginalia-card">
+        <rect x="0" y="0" width="220" height="158" rx="10" fill="#FFFDF9" stroke="#C93F2B" stroke-width="1.5" />
+        <path d="M 0 10 Q 0 0 10 0 L 210 0 Q 220 0 220 10 L 220 30 L 0 30 Z" fill="#FDF1EE" />
+        <circle cx="18" cy="15" r="7.5" fill="#C93F2B" />
+        <text x="18" y="18.5" text-anchor="middle" fill="#FFFFFF" font-family="ui-monospace,Menlo,monospace" font-size="9.5" font-weight="700">1</text>
+        <text x="32" y="19" fill="#9E2A1B" font-family="-apple-system,'PingFang SC',sans-serif" font-size="11.5" font-weight="700">眉批 · 节点 &lt;全量切流&gt;</text>
+
+        <text class="note-line-1" x="14" y="52" fill="#2A241F" font-family="-apple-system,'PingFang SC',sans-serif" font-size="12">改为「5% → 25% → 100%」</text>
+        <text class="note-line-2" x="14" y="71" fill="#2A241F" font-family="-apple-system,'PingFang SC',sans-serif" font-size="12">三阶段灰度，并补一条错误率</text>
+        <text class="note-line-3" x="14" y="90" fill="#2A241F" font-family="-apple-system,'PingFang SC',sans-serif" font-size="12">&gt; 1% 自动熔断回滚支路。</text>
+
+        <!-- Action Footer -->
+        <rect x="14" y="114" width="90" height="28" rx="6" fill="#F2ECE1" />
+        <text x="59" y="132" text-anchor="middle" fill="#5D534A" font-family="-apple-system,'PingFang SC',sans-serif" font-size="11">加入待批队列</text>
+
+        <g class="send-btn-press">
+          <rect x="112" y="114" width="94" height="28" rx="6" fill="url(#vermilion)" />
+          <text x="159" y="132" text-anchor="middle" fill="#FFFFFF" font-family="-apple-system,'PingFang SC',sans-serif" font-size="11" font-weight="600">发回智能体 ↵</text>
+        </g>
+      </g>
+    </g>
+
+    <!-- Animated Reviewer Pointer Cursor -->
+    <g class="reviewer-cursor">
+      <path d="M 0 0 L 0 17 L 4.5 13.2 L 7.8 20 L 10.6 18.7 L 7.3 12 L 13 12 Z" fill="#1F1B18" stroke="#FFFFFF" stroke-width="1.4" stroke-linejoin="round" />
+    </g>
+  </g>
+
+  <!-- Bottom Workflow Loop Bar with Synced Active Step Indicator -->
+  <g transform="translate(48, 350)">
+    <rect x="0" y="0" width="868" height="42" rx="9" fill="#211E1B" stroke="#342E29" stroke-width="1" />
+    <g font-family="ui-monospace,'SFMono-Regular',Menlo,'PingFang SC',monospace" font-size="12.5" transform="translate(24, 26)">
+      <!-- Sliding active indicator dot -->
+      <circle class="progress-dot" cx="6" cy="-4" r="4.5" fill="#D94832" />
+
+      <text class="step-1" x="18" y="0" fill="#F5EFE6">1. Agent 呈卷 <tspan fill="#A89E93">page.html</tspan></text>
+      <text x="204" y="0" fill="#5A524A">→</text>
+
+      <text class="step-2" x="230" y="0" fill="#F5EFE6">2. 本地展卷 <tspan fill="#E57D6B">zhupi-axi</tspan></text>
+      <text x="410" y="0" fill="#5A524A">→</text>
+
+      <text class="step-3" x="436" y="0" fill="#F5EFE6">3. 朱笔圈点 / 落眉批</text>
+      <text x="614" y="0" fill="#5A524A">→</text>
+
+      <text class="step-4" x="640" y="0" fill="#F5EFE6">4. 领批即改 <tspan fill="#6BC48D">原页热更新</tspan></text>
+    </g>
+  </g>
+</svg>
